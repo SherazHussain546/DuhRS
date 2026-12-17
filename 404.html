@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<script>document.write('<base href="'+location.pathname.replace(/admin\/?$/,'')+'">')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dublin Accommodation | Rooms &amp; Apartments to Rent in Dublin, Ireland</title>
+<meta name="description" content="Swipe through rooms and apartments to rent in Dublin, Ireland. Couple rooms in Temple Bar and across Dublin 2, with rent, deposit and move-in details. Enquire on WhatsApp.">
+<meta name="keywords" content="Dublin accommodation, rooms to rent Dublin, couple room Dublin, Temple Bar rent, Dublin 2 apartments, Ireland rentals">
+<meta name="robots" content="index,follow">
+<meta name="geo.region" content="IE-D">
+<meta name="geo.placename" content="Dublin">
+<meta name="geo.position" content="53.3498;-6.2603">
+<meta name="ICBM" content="53.3498, -6.2603">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="canonical" href="https://YOUR-DOMAIN.example/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_IE">
+<meta property="og:site_name" content="Dublin Accommodation">
+<meta property="og:title" content="Dublin Accommodation | Rooms to rent in Dublin">
+<meta property="og:description" content="Swipe right on rooms and apartments across Dublin. Enquire on WhatsApp in seconds.">
+<meta property="og:url" content="https://YOUR-DOMAIN.example/">
+<meta property="og:image" content="https://YOUR-DOMAIN.example/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://YOUR-DOMAIN.example/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"RealEstateAgent","name":"Dublin Accommodation","description":"Rooms and apartments to rent in Dublin, Ireland.","url":"https://YOUR-DOMAIN.example/","image":"https://YOUR-DOMAIN.example/assets/bridge.jpg","logo":"https://YOUR-DOMAIN.example/assets/logo.jpg","telephone":"+353838053086","address":{"@type":"PostalAddress","addressLocality":"Dublin","addressRegion":"Leinster","addressCountry":"IE"},"geo":{"@type":"GeoCoordinates","latitude":53.3498,"longitude":-6.2603},"areaServed":{"@type":"City","name":"Dublin"}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<!--
+SUPABASE SETUP (run once in the SQL editor):
+create table properties(pid text primary key, headline text, areas text[], location text, move_in text,
+  rent numeric, deposit numeric, img_living text, img_bed text, img_bath text,
+  status text default 'available', rented_at timestamptz, renter_name text, renter_email text, renter_phone text,
+  created_at timestamptz default now());
+create table enquiries(id uuid primary key default gen_random_uuid(), pid text, name text, email text, phone text,
+  message text, created_at timestamptz default now());
+alter table properties enable row level security; alter table enquiries enable row level security;
+create policy "public read" on properties for select using (true);
+create policy "admin write" on properties for all to authenticated using (true) with check (true);
+create policy "anyone can enquire" on enquiries for insert to anon, authenticated with check (true);
+create policy "admin reads enquiries" on enquiries for all to authenticated using (true) with check (true);
+-- Storage: create a PUBLIC bucket "property-images", then:
+create policy "admin upload" on storage.objects for insert to authenticated with check (bucket_id='property-images');
+-- Auth: create your admin user under Authentication > Users and DISABLE public sign-ups.
+-->
+<style>
+:root{--gold:#f5b800;--gold2:#ffd95a;--ink:#000;--paper:#fffdf6;--mute:#6b6454;--line:rgba(245,184,0,.45)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#000;color:var(--ink);font:500 15px/1.4 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+html,body{overflow-x:hidden}
+body:not(.admin){position:fixed;inset:0;width:100%;overflow:hidden}
+body.admin{overflow-y:auto}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.stage{max-width:460px;height:100dvh;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));position:relative}
+.deck{position:relative;height:100%}
+.card{position:absolute;inset:0;background:var(--paper);border:3px solid var(--gold);border-radius:26px;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;will-change:transform;transition:transform .3s ease,opacity .3s}
+.card *{touch-action:pan-y}
+.card.top{cursor:grab}.card.drag{transition:none;cursor:grabbing}
+.card:not(.top){pointer-events:none}
+.card.l1{transform:scale(.95) translateY(14px)}.card.l2{transform:scale(.9) translateY(28px);opacity:.7}
+.ban{flex:none;height:clamp(96px,17dvh,140px);background:#111 url(assets/bridge.jpg) center 55%/cover;position:relative;border-bottom:3px solid var(--gold)}
+.logo{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);width:clamp(96px,16dvh,124px);aspect-ratio:1;border-radius:50%;border:4px solid var(--gold);background:#fff;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.5);z-index:2}
+.logo img{width:100%;height:100%;object-fit:cover;transform:scale(1.14);pointer-events:none}
+.body{flex:1;min-height:0;overflow-y:auto;padding:44px 12px 8px;display:flex;flex-direction:column;gap:9px}
+.hl{background:#000;color:#fff;border:3px solid var(--gold);border-radius:999px;text-align:center;font-weight:900;font-size:clamp(17px,5vw,22px);padding:7px 10px;text-transform:uppercase;line-height:1.1}
+.meta{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.pill{background:linear-gradient(var(--gold2),var(--gold));border-radius:999px;font-weight:900;font-size:clamp(15px,4.6vw,20px);padding:5px 22px;text-transform:uppercase}
+.pid{background:#000;color:var(--gold2);border:2px solid var(--gold);border-radius:8px;font-weight:700;font-size:12px;padding:4px 9px;letter-spacing:.04em}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:7px;min-height:240px;flex:1}
+.ph{border:2px solid var(--gold);border-radius:14px;overflow:hidden;position:relative;background:repeating-linear-gradient(135deg,#1a1a1a 0 10px,#222 10px 20px)}
+.ph:first-child{grid-column:1/3}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ph b{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.75);color:var(--gold2);font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.box{background:#000;border:3px solid var(--gold);border-radius:16px;display:grid;grid-template-columns:1fr 1fr}
+.box div{padding:8px 12px;border-bottom:1px solid var(--line)}
+.box div:nth-child(odd){border-right:1px solid var(--line)}
+.box div:nth-last-child(-n+2){border-bottom:0}
+.box dt{color:#cfc7b0;font-size:12px;font-weight:700}
+.box dd{color:#fff;font-weight:900;font-size:clamp(17px,5vw,22px);line-height:1.15;margin:0}
+.box dd.g{color:var(--gold2)}
+.bar{flex:none;margin:4px 10px 10px;background:#000;border:3px solid var(--gold);border-radius:999px;display:flex;align-items:center;justify-content:space-between;padding:5px 8px}
+.bar span{color:#d9d2bd;font-size:13px;font-weight:700;text-align:center}
+.act{width:58px;height:58px;border-radius:50%;border:3px solid var(--gold);background:#000;font-size:28px;font-weight:900;cursor:pointer;display:grid;place-items:center;transition:transform .12s,background .15s}
+.act:active{transform:scale(.9)}
+.act.x{color:#ff5a4f}.act.ok{color:#000;background:linear-gradient(var(--gold2),var(--gold))}
+.act.x:hover{background:#2a1210}
+.stamp{position:absolute;top:150px;font-weight:900;font-size:34px;border:5px solid;border-radius:12px;padding:2px 12px;opacity:0;pointer-events:none;z-index:3;background:rgba(255,255,255,.85)}
+.stamp.no{right:18px;color:#e0392e;transform:rotate(14deg)}.stamp.yes{left:18px;color:#0a8a3c;transform:rotate(-14deg)}
+.empty{height:100%;display:grid;place-content:center;text-align:center;color:#fff;gap:14px;padding:30px}
+.empty h2{font-size:26px;font-weight:900;color:var(--gold2)}
+.btn{background:linear-gradient(var(--gold2),var(--gold));border:0;border-radius:999px;font-weight:900;padding:12px 22px;cursor:pointer;color:#000}
+.btn.alt{background:#000;color:var(--gold2);border:2px solid var(--gold)}
+label{display:grid;gap:3px;font-weight:700;font-size:13px}
+dialog{border:3px solid var(--gold);border-radius:22px;padding:0;width:min(440px,calc(100% - 20px));max-height:calc(100dvh - 20px);overflow:auto;background:var(--paper);margin:auto;color:#000}
+dialog::backdrop{background:rgba(0,0,0,.78)}
+dialog form,.panel form{display:grid;gap:10px;padding:18px}
+dialog *{min-width:0}
+.dh{background:#000;color:var(--gold2);padding:14px 18px;position:sticky;top:0}
+.dh h3{font-weight:900;font-size:19px}.dh small{display:block;color:#fff;font-weight:500;font-size:13px;margin-top:2px}
+input,textarea,select{border:2px solid #d8cfae;border-radius:10px;padding:11px;background:#fff;width:100%;font-size:16px;min-height:46px}
+input:focus,textarea:focus,select:focus{border-color:var(--gold);outline:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px}
+.btn{min-height:46px}
+@media(max-width:520px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;border-bottom:0}}
+.panel.wide{max-width:960px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px}
+.tabs button{flex:none;background:#000;color:var(--gold2);border:2px solid var(--gold);border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer}
+.tabs button.on{background:linear-gradient(var(--gold2),var(--gold));color:#000}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:#000;border:2px solid var(--gold);border-radius:16px;padding:12px 14px}
+.stat b{display:block;color:var(--gold2);font-weight:900;font-size:26px;line-height:1.1}
+.stat span{color:#cfc7b0;font-size:13px;font-weight:700}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;background:#d9f3e1;color:#0a6b30}
+.badge.gone{background:#ffe1de;color:#a3241a}
+.item{flex-wrap:wrap}.item .info{flex:1 1 220px;min-width:0}.item .btns{display:flex;gap:8px;flex-wrap:wrap}
+.item .btns a,.item .btns button{background:#000;color:var(--gold2);border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}
+.item .btns .danger{background:#b3261e;color:#fff}
+.item .btns .good{background:#0a8a3c;color:#fff}
+.item small{color:var(--mute);display:block;overflow-wrap:anywhere}
+.search{margin:12px 18px}
+.panel{max-width:620px;margin:0 auto;padding:16px;color:#fff}
+.panel h1{color:var(--gold2);font-weight:900;font-size:24px;margin:8px 0 14px}
+.panel .card2{background:var(--paper);color:#000;border:3px solid var(--gold);border-radius:18px;margin-bottom:16px}
+.panel h2{font-size:17px;font-weight:900;padding:12px 18px 0}
+.top-links{display:flex;justify-content:space-between;gap:10px}
+.top-links a,.top-links button{color:var(--gold2);background:none;border:0;cursor:pointer;font-weight:700;text-decoration:underline}
+.slot{border:2px dashed #d8cfae;border-radius:12px;padding:10px;display:grid;gap:6px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid #e9e1c4}
+.note{background:#fff3c4;border-left:5px solid var(--gold);padding:9px 12px;font-size:13px;margin:0 18px 12px;border-radius:6px}
+.err{color:#b3261e;font-weight:700;font-size:13px;min-height:1em}
+@media(max-width:380px){.act{width:50px;height:50px;font-size:24px}.bar span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="enq">
+  <div class="dh"><h3>Ask about this property</h3><small id="enqFor"></small></div>
+  <form id="enqForm">
+    <label>Name<input name="name" required autocomplete="name"></label>
+    <label>Email<input name="email" type="email" required autocomplete="email"></label>
+    <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+    <label>Message (optional)<textarea name="msg" rows="3" placeholder="Viewing times, move-in date, questions"></textarea></label>
+    <div class="row"><button type="button" class="btn alt" id="enqCancel">Cancel</button><button class="btn" type="submit">Send on WhatsApp</button></div>
+  </form>
+</dialog>
+<dialog id="rentDlg">
+  <div class="dh"><h3>Mark as rented</h3><small id="rentFor"></small></div>
+  <form id="rentForm">
+    <label>Pick from people who enquired<select id="rentPick"></select></label>
+    <label>Renter name<input name="renter_name" required></label>
+    <div class="row"><label>Phone<input name="renter_phone" type="tel" required></label><label>Email<input name="renter_email" type="email"></label></div>
+    <label>Rented on<input name="rented_at" type="date" required></label>
+    <div class="row"><button type="button" class="btn alt" id="rentCancel">Cancel</button><button class="btn" type="submit">Save renter</button></div>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* ---------- CONFIG: paste your Supabase values to go live. Leave blank for localStorage preview. ---------- */
+const CFG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',WA:'353838053086',BUCKET:'property-images'};
+const sb=(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase)?supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
+const LS='dubacc_props_v2',LSE='dubacc_enq_v2';
+const day=n=>new Date(Date.now()-n*864e5).toISOString();
+const IMG=n=>({img_living:`assets/demo/da${n}-living.jpg`,img_bed:`assets/demo/da${n}-bed.jpg`,img_bath:`assets/demo/da${n}-bath.jpg`});
+const SEED=[
+ {pid:'DA-1001',headline:'Couple room available',areas:['Temple Bar'],location:'Crane Lane, D02',move_in:'Immediate',rent:1200,deposit:700,status:'available',...IMG(1001)},
+ {pid:'DA-1002',headline:'Single room available',areas:['Rathmines','Dublin 6'],location:'Rathmines Road Lower, D06',move_in:'1 Jan',rent:850,deposit:850,status:'available',...IMG(1002)},
+ {pid:'DA-1003',headline:'Double ensuite room',areas:['Smithfield','Dublin 7'],location:'Hardwicke Street, D07',move_in:'15 Jan',rent:950,deposit:950,status:'available',...IMG(1003)},
+ {pid:'DA-1004',headline:'Studio apartment',areas:['Docklands','Dublin 2'],location:'Grand Canal Dock, D02',move_in:'Immediate',rent:1650,deposit:1650,status:'available',...IMG(1004)},
+ {pid:'DA-1005',headline:'Twin room',areas:['Drumcondra'],location:'Drumcondra Road, D09',move_in:'1 Feb',rent:700,deposit:700,status:'rented',renter_name:'Aoife Murphy',renter_phone:'+353 87 123 4567',renter_email:'aoife@example.com',rented_at:day(12),...IMG(1005)},
+ {pid:'DA-1006',headline:'Couple room available',areas:['Phibsborough','Dublin 7'],location:'Cabra Road, D07',move_in:'1 Jan',rent:1100,deposit:1100,status:'rented',renter_name:'Tomás & Lena Novak',renter_phone:'+353 85 765 4321',renter_email:'novak@example.com',rented_at:day(30),...IMG(1006)}];
+const SEED_ENQ=[['DA-1001','Maria Silva','maria@example.com','0871112233','Is the room still free for 2 people?',0],['DA-1001','John Byrne','john@example.com','+353861234000','',1],['DA-1002','Priya Nair','priya@example.com','0899988776','Can I view on Saturday?',2],['DA-1003','Luca Rossi','luca@example.com','+39 333 123 4567','',3],['DA-1004','Emma Walsh','emma@example.com','0831230000','Are bills included?',5],['DA-1005','Aoife Murphy','aoife@example.com','+353 87 123 4567','',14],['DA-1006','Tomás Novak','novak@example.com','+353 85 765 4321','We are two adults',33]]
+ .map(([pid,name,email,phone,message,d],i)=>({id:'seed'+i,pid,name,email,phone,message,created_at:day(d)}));
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>isNaN(n)||n===''||n==null?'—':'€'+Number(n).toLocaleString('en-IE');
+const rd=(k,seed)=>{try{const s=JSON.parse(localStorage.getItem(k));if(Array.isArray(s))return s}catch(e){}return seed.slice()};
+const wr=(k,l)=>{try{localStorage.setItem(k,JSON.stringify(l))}catch(e){alert('Local storage is full. Use smaller images or connect Supabase.')}};
+const getLocal=()=>rd(LS,SEED),setLocal=l=>wr(LS,l);
+async function load(){
+  if(sb){const{data,error}=await sb.from('properties').select('*').order('created_at',{ascending:false});if(!error&&data)return data}
+  return getLocal();
+}
+async function loadEnq(){
+  if(sb){const{data,error}=await sb.from('enquiries').select('*').order('created_at',{ascending:false});if(!error&&data)return data}
+  return rd(LSE,SEED_ENQ).sort((a,b)=>b.created_at.localeCompare(a.created_at));
+}
+async function saveEnq(row){
+  if(sb){const{error}=await sb.from('enquiries').insert(row);if(error)console.warn('Enquiry not saved',error.message);return}
+  wr(LSE,[{id:'l'+Date.now(),...row},...rd(LSE,SEED_ENQ)]);
+}
+async function updateProp(pid,patch){
+  if(sb){const{error}=await sb.from('properties').update(patch).eq('pid',pid);if(error)throw error;return}
+  setLocal(getLocal().map(p=>p.pid===pid?{...p,...patch}:p));
+}
+let list=[],idx=0,current=null;
+
+/* ---------- Routing ---------- */
+const isAdmin=()=>location.hash.startsWith('#/admin')||/\/admin\/?$/.test(location.pathname);
+async function route(){
+  document.body.classList.toggle('admin',isAdmin());
+  if(isAdmin()){
+    let r=$('meta[name=robots]');r.content='noindex,nofollow';
+    return renderAdmin();
+  }
+  $('meta[name=robots]').content='index,follow';
+  list=(await load()).filter(p=>p.status!=='rented');idx=0;renderDeck();
+}
+addEventListener('hashchange',route);
+
+/* ---------- Swipe deck ---------- */
+const ph=(u,l)=>`<figure class="ph">${u?`<img src="${esc(u)}" alt="${l}" loading="lazy" draggable="false">`:''}<b>${l}</b></figure>`;
+function cardHTML(p){
+  const areas=(Array.isArray(p.areas)?p.areas:String(p.areas||'').split(',')).map(a=>a.trim()).filter(Boolean);
+  return `<div class="ban"><div class="logo"><img src="assets/logo.jpg" alt="Dublin Accommodation" draggable="false"></div></div>
+  <div class="body">
+    <h2 class="hl">${esc(p.headline)}</h2>
+    <div class="meta">${areas.map(a=>`<span class="pill">${esc(a)}</span>`).join('')}<span class="pid">ID ${esc(p.pid)}</span></div>
+    <div class="photos">${ph(p.img_living,'Living area')}${ph(p.img_bed,'Bedroom')}${ph(p.img_bath,'Bathroom')}</div>
+    <dl class="box"><div><dt>Location</dt><dd>${esc(p.location)}</dd></div><div><dt>Move-in</dt><dd class="g">${esc(p.move_in)}</dd></div><div><dt>Rent</dt><dd>${eur(p.rent)}</dd></div><div><dt>Deposit</dt><dd>${eur(p.deposit)}</dd></div></dl>
+  </div>
+  <div class="bar"><button class="act x" aria-label="Pass on this property" data-a="no">✕</button><span>Swipe or tap<br>✕ next · ✓ interested</span><button class="act ok" aria-label="I'm interested" data-a="yes">✓</button></div>
+  <div class="stamp no">NEXT</div><div class="stamp yes">INTERESTED</div>`;
+}
+function renderDeck(){
+  $('#app').innerHTML='<main class="stage"><div class="deck" id="deck" aria-live="polite"></div></main>';
+  const deck=$('#deck');
+  if(idx>=list.length){
+    deck.innerHTML=`<div class="empty"><h2>${list.length?"You've seen every listing":"No listings yet"}</h2><p>${list.length?'New rooms are added often. Check back soon, or go through them again.':'Add a property from the admin panel.'}</p>${list.length?'<button class="btn" id="again">Start again</button>':''}</div>`;
+    const a=$('#again');if(a)a.onclick=()=>{idx=0;renderDeck()};return;
+  }
+  const show=list.slice(idx,idx+3);
+  show.map((p,i)=>{const c=document.createElement('article');c.className='card'+(i?' l'+i:' top');c.style.zIndex=10-i;c.innerHTML=cardHTML(p);return c})
+    .reverse().forEach(c=>deck.appendChild(c));
+  bind($('.card.top',deck),list[idx]);
+}
+function bind(card,p){
+  let sx=0,sy=0,dx=0,on=false;
+  const stamps=()=>{const t=Math.min(Math.abs(dx)/90,1);$('.stamp.yes',card).style.opacity=dx>0?t:0;$('.stamp.no',card).style.opacity=dx<0?t:0};
+  card.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;on=true;sx=e.clientX;sy=e.clientY;dx=0;card.classList.add('drag');try{card.setPointerCapture(e.pointerId)}catch(_){}});
+  card.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-sx;const dy=(e.clientY-sy)*.25;card.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/16}deg)`;stamps()});
+  const end=()=>{if(!on)return;on=false;card.classList.remove('drag');if(Math.abs(dx)>110)fly(card,p,dx>0?1:-1);else{card.style.transform='';dx=0;stamps()}};
+  card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
+  card.addEventListener('click',e=>{const b=e.target.closest('button');if(b)fly(card,p,b.dataset.a==='yes'?1:-1)});
+}
+function fly(card,p,dir){
+  card.classList.remove('drag');
+  $('.stamp.yes',card).style.opacity=dir>0?1:0;$('.stamp.no',card).style.opacity=dir<0?1:0;
+  card.style.transform=`translate(${dir*innerWidth*1.1}px,-30px) rotate(${dir*22}deg)`;
+  if(dir<0){card.style.opacity=0;setTimeout(next,280)}else openEnquiry(p,card);
+}
+function next(){idx++;renderDeck()}
+addEventListener('keydown',e=>{
+  if(isAdmin()||$('#enq').open)return;const c=$('.card.top');if(!c)return;
+  if(e.key==='ArrowLeft')fly(c,list[idx],-1);if(e.key==='ArrowRight')fly(c,list[idx],1);
+});
+
+/* ---------- WhatsApp enquiry ---------- */
+const dlg=$('#enq'),form=$('#enqForm');let enqCard=null,sent=false;
+function openEnquiry(p,card){
+  current=p;enqCard=card;sent=false;form.reset();
+  $('#enqFor').textContent=`${p.headline} · ID ${p.pid}`;
+  dlg.showModal();
+}
+function backToCard(){if(!sent&&enqCard){enqCard.style.opacity='';enqCard.style.transform='';$('.stamp.yes',enqCard).style.opacity=0}}
+$('#enqCancel').onclick=()=>dlg.close();
+dlg.addEventListener('close',backToCard);
+form.addEventListener('submit',e=>{
+  e.preventDefault();const f=new FormData(form),p=current;
+  const t=`Hi Dublin Accommodation, I'm interested in Property ID ${p.pid} (${p.headline}, ${p.location}).\n\nName: ${f.get('name')}\nEmail: ${f.get('email')}\nPhone: ${f.get('phone')}`+(f.get('msg').trim()?`\nMessage: ${f.get('msg').trim()}`:'');
+  const url=`https://wa.me/${CFG.WA}?text=${encodeURIComponent(t)}`;
+  saveEnq({pid:p.pid,name:f.get('name').trim(),email:f.get('email').trim(),phone:f.get('phone').trim(),message:f.get('msg').trim(),created_at:new Date().toISOString()});
+  sent=true;dlg.close();
+  if(!window.open(url,'_blank'))location.href=url;
+  next();
+});
+
+/* ---------- Admin ---------- */
+let tab='overview',ALL=[],ENQ=[],q='';
+const LOCAL=/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname);
+const localAuth=()=>LOCAL&&sessionStorage.getItem('da_admin')==='1';
+async function authed(){if(!sb)return localAuth();const{data}=await sb.auth.getSession();return !!data.session}
+const fmtD=s=>s?new Date(s).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'}):'—';
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='353'+d.slice(1);return d};
+const links=(name,phone,email)=>`${phone?`<a href="https://wa.me/${waNum(phone)}?text=${encodeURIComponent('Hi '+name+', it\'s Dublin Accommodation.')}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:${esc(phone)}">Call</a>`:''}${email?`<a href="mailto:${esc(email)}">Email</a>`:''}`;
+const tabs=[['overview','Overview'],['properties','Properties'],['enquiries','Enquiries'],['renters','Renters'],['add','Add property']];
+async function renderAdmin(){
+  if(!(await authed()))return renderLogin();
+  [ALL,ENQ]=await Promise.all([load(),loadEnq()]);
+  $('#app').innerHTML=`<div class="panel wide"><div class="top-links"><a href="#/">← View listings</a><button id="out">Log out</button></div>
+  <h1>Admin dashboard</h1>${sb?'':'<p class="note" style="margin:0 0 12px;color:#000">Preview mode: data is saved in this browser only. Add your Supabase keys in index.html to go live.</p>'}
+  <nav class="tabs" role="tablist">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</nav><div id="tabBody"></div></div>`;
+  $('#out').onclick=async()=>{sb?await sb.auth.signOut():sessionStorage.removeItem('da_admin');renderLogin()};
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;q='';renderAdmin()});
+  drawTab();
+}
+const title=pid=>{const p=ALL.find(x=>x.pid===pid);return p?`${esc(p.headline)} · ${esc(p.location)}`:'Removed property'};
+function drawTab(){
+  const el=$('#tabBody'),av=ALL.filter(p=>p.status!=='rented'),rt=ALL.filter(p=>p.status==='rented');
+  const cnt={};ENQ.forEach(e=>cnt[e.pid]=(cnt[e.pid]||0)+1);
+  if(tab==='overview'){
+    const wk=ENQ.filter(e=>Date.now()-new Date(e.created_at)<7*864e5).length,top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+    const inc=rt.reduce((t,p)=>t+Number(p.rent||0),0),avg=av.length?Math.round(av.reduce((t,p)=>t+Number(p.rent||0),0)/av.length):0;
+    const T=[[ALL.length,'Properties listed'],[av.length,'Available now'],[rt.length,'Rented (gone)'],[(ALL.length?Math.round(rt.length/ALL.length*100):0)+'%','Rented share'],[ENQ.length,'Total enquiries'],[wk,'Enquiries this week'],[eur(inc),'Monthly rent from rented'],[eur(avg),'Average asking rent'],[top?top[0]:'—',top?`Most enquired (${top[1]})`:'Most enquired']];
+    el.innerHTML=`<div class="stats">${T.map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="card2"><h2>Latest enquiries</h2>${ENQ.slice(0,5).map(enqItem).join('')||'<p class="note" style="margin-top:10px">No enquiries yet.</p>'}</div>`;
+  }
+  if(tab==='properties'){
+    el.innerHTML=`<div class="card2"><h2>All properties (${ALL.length})</h2>${ALL.map(p=>{const gone=p.status==='rented';return `<div class="item"><div class="info"><b>${esc(p.pid)}</b> · ${esc(p.headline)} <span class="badge ${gone?'gone':''}">${gone?'Rented':'Available'}</span><small>${esc(p.location)} · ${eur(p.rent)}/month · ${cnt[p.pid]||0} enquiries</small>${gone?`<small>Renter: ${esc(p.renter_name)} · ${esc(p.renter_phone)}</small>`:''}</div>
+    <div class="btns">${gone?`<button data-act="free" data-id="${esc(p.pid)}">Mark available</button><button data-act="rent" data-id="${esc(p.pid)}">Edit renter</button>`:`<button class="good" data-act="rent" data-id="${esc(p.pid)}">Mark as rented</button>`}<button class="danger" data-act="del" data-id="${esc(p.pid)}">Delete</button></div></div>`}).join('')||'<p class="note" style="margin-top:10px">Nothing here yet.</p>'}</div>`;
+    el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({rent:openRent,free:markFree,del:delProperty})[b.dataset.act](b.dataset.id));
+  }
+  if(tab==='enquiries'){
+    const f=ENQ.filter(e=>(e.name+e.email+e.phone+e.pid).toLowerCase().includes(q.toLowerCase()));
+    el.innerHTML=`<div class="card2"><h2>Enquiries (${ENQ.length})</h2><div class="row search"><input id="q" type="search" placeholder="Search name, phone, email, property ID" value="${esc(q)}"><button class="btn" id="csv">Export CSV</button></div><div id="eList">${f.map(enqItem).join('')||'<p class="note">No matches.</p>'}</div></div>`;
+    $('#q').oninput=e=>{q=e.target.value;const c=e.target.selectionStart;drawTab();const n=$('#q');n.focus();n.setSelectionRange(c,c)};
+    $('#csv').onclick=exportCsv;
+  }
+  if(tab==='renters'){
+    el.innerHTML=`<div class="card2"><h2>Current renters (${rt.length})</h2>${rt.map(p=>`<div class="item"><div class="info"><b>${esc(p.renter_name)}</b> <span class="badge gone">${esc(p.pid)}</span><small>${esc(p.headline)} · ${esc(p.location)} · ${eur(p.rent)}/month · deposit ${eur(p.deposit)}</small><small>${esc(p.renter_phone)} ${esc(p.renter_email||'')} · rented ${fmtD(p.rented_at)}</small></div><div class="btns">${links(p.renter_name,p.renter_phone,p.renter_email)}<button data-act="rent" data-id="${esc(p.pid)}">Edit</button></div></div>`).join('')||'<p class="note" style="margin-top:10px">No renters yet. Use “Mark as rented” on a property.</p>'}</div>`;
+    el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>openRent(b.dataset.id));
+  }
+  if(tab==='add'){
+    el.innerHTML=`<div class="card2"><h2>Add a property</h2><form id="add">
+    <div class="row"><label>Property ID<input name="pid" required placeholder="DA-1007"></label><label>Headline<input name="headline" required value="Couple room available"></label></div>
+    <label>Area pills (comma separated)<input name="areas" required placeholder="Temple Bar, Dublin 2"></label>
+    <div class="row"><label>Location<input name="location" required placeholder="Crane Lane, D02"></label><label>Move-in<input name="move_in" required value="Immediate"></label></div>
+    <div class="row"><label>Rent (€)<input name="rent" type="number" min="0" inputmode="numeric" required></label><label>Deposit (€)<input name="deposit" type="number" min="0" inputmode="numeric" required></label></div>
+    ${[['living','Living area'],['bed','Bedroom'],['bath','Bathroom']].map(([k,l])=>`<div class="slot"><b>${l} photo</b><input name="url_${k}" type="url" placeholder="Image URL (https://…)"><input name="file_${k}" type="file" accept="image/*"></div>`).join('')}
+    <p class="err" id="err"></p><button class="btn" id="save">Add property</button></form></div>`;
+    $('#add').onsubmit=addProperty;
+  }
+}
+function enqItem(e){return `<div class="item"><div class="info"><b>${esc(e.name)}</b> <span class="badge">${esc(e.pid)}</span><small>${title(e.pid)} · ${fmtD(e.created_at)}</small><small>${esc(e.phone)} · ${esc(e.email)}</small>${e.message?`<small>“${esc(e.message)}”</small>`:''}</div><div class="btns">${links(e.name,e.phone,e.email)}</div></div>`}
+function exportCsv(){
+  const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=[['Date','Property ID','Name','Phone','Email','Message'],...ENQ.map(e=>[e.created_at,e.pid,e.name,e.phone,e.email,e.message])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(c).join(',')).join('\n')],{type:'text/csv'}));a.download='dublin-accommodation-enquiries.csv';a.click();
+}
+const rdlg=$('#rentDlg'),rform=$('#rentForm');let rentPid=null;
+function openRent(pid){
+  rentPid=pid;const p=ALL.find(x=>x.pid===pid),es=ENQ.filter(e=>e.pid===pid);
+  $('#rentFor').textContent=`${p.headline} · ID ${pid}`;rform.reset();
+  $('#rentPick').innerHTML='<option value="">Enter details manually</option>'+es.map((e,i)=>`<option value="${i}">${esc(e.name)} · ${esc(e.phone)}</option>`).join('');
+  $('#rentPick').onchange=ev=>{const e=es[ev.target.value];if(e){rform.renter_name.value=e.name;rform.renter_phone.value=e.phone;rform.renter_email.value=e.email}};
+  rform.renter_name.value=p.renter_name||'';rform.renter_phone.value=p.renter_phone||'';rform.renter_email.value=p.renter_email||'';
+  rform.rented_at.value=(p.rented_at?new Date(p.rented_at):new Date()).toISOString().slice(0,10);
+  rdlg.showModal();
+}
+$('#rentCancel').onclick=()=>rdlg.close();
+rform.addEventListener('submit',async e=>{
+  e.preventDefault();const f=new FormData(rform);
+  try{await updateProp(rentPid,{status:'rented',renter_name:f.get('renter_name').trim(),renter_phone:f.get('renter_phone').trim(),renter_email:f.get('renter_email').trim(),rented_at:new Date(f.get('rented_at')).toISOString()});rdlg.close();renderAdmin()}
+  catch(x){alert('Could not save: '+x.message)}
+});
+async function markFree(pid){if(!confirm(`Put ${pid} back on the market? The renter's details stay on record.`))return;await updateProp(pid,{status:'available'});renderAdmin()}
+function renderLogin(){
+  $('#app').innerHTML=`<div class="panel"><div class="top-links"><a href="#/">← View listings</a></div><h1>Admin login</h1>
+  <div class="card2">${!sb&&!LOCAL?'<p class="note" style="margin:18px">Admin is switched off because Supabase is not configured on this site. Add your Supabase URL and anon key in index.html.</p>':''}<form id="login" style="color:#000;${!sb&&!LOCAL?'display:none':''}">${sb?'':'<p class="note" style="margin:0">Preview mode: Supabase is not configured, so any email and password will work locally.</p>'}
+  <label>Email<input name="email" type="email" required autocomplete="username"></label>
+  <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+  <p class="err" id="err"></p><button class="btn">Log in</button></form></div></div>`;
+  $('#login').onsubmit=async e=>{
+    e.preventDefault();const f=new FormData(e.target);
+    if(!sb){sessionStorage.setItem('da_admin','1');return renderAdmin()}
+    const{error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});
+    if(error)$('#err').textContent='Login failed: '+error.message;else renderAdmin();
+  };
+}
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const i=new Image();i.onerror=rej;i.onload=()=>{const s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};i.src=r.result};r.readAsDataURL(file)})}
+async function imgFor(f,k,pid){
+  const file=f.get('file_'+k);
+  if(file&&file.size){
+    if(!sb)return shrink(file);
+    const path=`${pid}/${k}-${Date.now()}.${(file.name.split('.').pop()||'jpg').toLowerCase()}`;
+    const{error}=await sb.storage.from(CFG.BUCKET).upload(path,file,{contentType:file.type});
+    if(error)throw error;return sb.storage.from(CFG.BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  return (f.get('url_'+k)||'').trim();
+}
+async function addProperty(e){
+  e.preventDefault();const f=new FormData(e.target),btn=$('#save'),err=$('#err');err.textContent='';btn.disabled=true;btn.textContent='Saving…';
+  try{
+    const pid=f.get('pid').trim();
+    const row={pid,headline:f.get('headline').trim(),areas:f.get('areas').split(',').map(s=>s.trim()).filter(Boolean),location:f.get('location').trim(),move_in:f.get('move_in').trim(),rent:+f.get('rent'),deposit:+f.get('deposit'),status:'available',
+      img_living:await imgFor(f,'living',pid),img_bed:await imgFor(f,'bed',pid),img_bath:await imgFor(f,'bath',pid)};
+    if(sb){const{error}=await sb.from('properties').insert(row);if(error)throw error}
+    else{const l=getLocal();if(l.some(p=>p.pid===pid))throw new Error('That Property ID already exists.');setLocal([row,...l])}
+    tab='properties';renderAdmin();
+  }catch(x){err.textContent='Could not save: '+(x.message||x);btn.disabled=false;btn.textContent='Add property'}
+}
+async function delProperty(pid){
+  const p=ALL.find(x=>x.pid===pid);
+  if(!confirm(p&&p.status==='rented'?`Delete ${pid}? This also removes the renter's details. Use “Mark available” instead to keep them.`:`Delete property ${pid}? Past enquiries are kept.`))return;
+  if(sb){const{error}=await sb.from('properties').delete().eq('pid',pid);if(error)return alert(error.message)}
+  else setLocal(getLocal().filter(p=>p.pid!==pid));
+  renderAdmin();
+}
+route();
+</script>
+</body>
+</html>
